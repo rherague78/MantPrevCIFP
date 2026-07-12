@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Orden de Trabajo — MantenPrev{% endblock %}
+{% block extra_css %}
+<style>
+@media print {
+    .sidebar, .topbar, .btn, .no-print { display:none!important; }
+    .main-content { margin:0; padding:0; }
+    .content-wrapper { padding:0; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-center justify-between mb-3 no-print">
+    <a href="{{ url_for('informes.index') }}" class="btn btn-secondary btn-sm">← Volver</a>
+    <div class="btn-group">
+        <button onclick="window.print()" class="btn btn-primary">🖨️ Imprimir</button>
+        <a href="{{ url_for('informes.orden_trabajo_pdf') }}?dias={{ dias }}" class="btn btn-secondary">📅 PDF</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header" style="background:var(--primary); color:white;">
+        <div>
+            <div style="font-size:0.8rem; opacity:0.8;">CIFP Villa de Agüimes · C/Alcorac 50, 35118 Agüimes</div>
+            <div style="font-size:1.2rem; font-weight:700;">Orden de Trabajo — {{ hoy.strftime('%d/%m/%Y') }} al {{ fin.strftime('%d/%m/%Y') }}</div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if tareas %}
+        <div class="table-container" style="box-shadow:none; border:none;">
+            <table>
+                <thead>
+                    <tr><th>#</th><th>Elemento</th><th>Descripción de la tarea</th><th>Fecha</th><th>Prioridad</th><th>Realizado ✓</th></tr>
+                </thead>
+                <tbody>
+                {% for tarea in tareas %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ tarea.elemento.nombre if tarea.elemento else '—' }}</strong><br><small>{{ tarea.elemento.categoria if tarea.elemento else '' }}</small></td>
+                    <td>{{ tarea.descripcion }}</td>
+                    <td>{{ tarea.get_proxima_fecha().strftime('%d/%m/%Y') if tarea.get_proxima_fecha() else '—' }}</td>
+                    <td><span class="badge badge-{{ 'danger' if tarea.prioridad == 'alta' else 'warning' if tarea.prioridad == 'media' else 'muted' }}">{{ tarea.prioridad|capitalize }}</span></td>
+                    <td style="border-bottom:1px solid #333; min-width:80px;">&nbsp;</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="table-empty">
+            <div class="empty-icon">🎉</div>
+            <p>No hay tareas pendientes en este período</p>
+        </div>
+        {% endif %}
+    </div>
+    <div style="padding:1.5rem; border-top:1px solid var(--border); display:flex; justify-content:space-between;">
+        <div><p>Firma del responsable:</p><p style="margin-top:2rem; border-top:1px solid #333; padding-top:0.3rem; width:200px;">Firma</p></div>
+        <div style="text-align:right; color:var(--text-muted); font-size:0.8rem;">
+            <p>Generado: {{ hoy.strftime('%d/%m/%Y %H:%M') }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

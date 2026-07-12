@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}Economía — MantenPrev{% endblock %}
+{% block extra_css %}
+<style>.chart-wrap { position:relative; height:250px; }</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-center justify-between mb-3">
+    <div>
+        <h1 class="page-title">💰 Control Económico</h1>
+        <p class="page-subtitle">Curso escolar {{ curso }}</p>
+    </div>
+    {% if rol == 'admin' %}
+    <a href="{{ url_for('economia.presupuesto') }}" class="btn btn-primary">✏️ Gestionar presupuesto</a>
+    {% endif %}
+</div>
+
+<!-- KPIs presupuesto -->
+<div class="kpi-grid">
+    <div class="kpi-card primary">
+        <div class="kpi-icon">🎯</div>
+        <div class="kpi-value">{{ presupuesto_total }} €</div>
+        <div class="kpi-label">Presupuesto total</div>
+    </div>
+    <div class="kpi-card {{ 'danger' if estado_presupuesto == 'excedido' else 'warning' if estado_presupuesto == 'alerta' else 'success' }}">
+        <div class="kpi-icon">💸</div>
+        <div class="kpi-value">{{ gasto_total }} €</div>
+        <div class="kpi-label">Gasto acumulado</div>
+    </div>
+    <div class="kpi-card info">
+        <div class="kpi-icon">📊</div>
+        <div class="kpi-value">{{ porcentaje }}%</div>
+        <div class="kpi-label">% Presupuesto usado</div>
+    </div>
+    <div class="kpi-card warning">
+        <div class="kpi-icon">🔮</div>
+        <div class="kpi-value">{{ proyeccion }} €</div>
+        <div class="kpi-label">Proyección fin de curso</div>
+    </div>
+</div>
+
+<!-- Barra presupuesto -->
+<div class="card">
+    <div class="card-header"><span class="card-title">📈 Ejecución presupuestaria</span></div>
+    <div class="card-body">
+        {% if estado_presupuesto == 'excedido' %}
+        <div style="background:var(--danger-light); color:var(--danger-text); padding:0.75rem 1rem; border-radius:8px; margin-bottom:1rem; border-left:3px solid var(--danger);">
+            ⛔ <strong>Presupuesto excedido</strong> — Se ha superado el 100% del presupuesto anual.
+        </div>
+        {% elif estado_presupuesto == 'alerta' %}
+        <div style="background:var(--warning-light); color:var(--warning-text); padding:0.75rem 1rem; border-radius:8px; margin-bottom:1rem; border-left:3px solid var(--warning);">
+            ⚠️ <strong>Alerta presupuestaria</strong> — Se ha superado el 80% del presupuesto anual.
+        </div>
+        {% endif %}
+        <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--text-muted); margin-bottom:0.4rem;">
+            <span>Gastado: <strong>{{ gasto_total }} €</strong></span>
+            <span><strong>{{ porcentaje }}%</strong></span>
+            <span>Presupuesto: <strong>{{ presupuesto_total }} €</strong></span>
+        </div>
+        <div class="progress" style="height:14px;">
+            <div class="progress-bar {{ 'danger' if porcentaje >= 100 else 'warning' if porcentaje >= 80 else 'success' }}"
+                 style="width:{{ [porcentaje, 100]|min }}%"></div>
+        </div>
+        <div style="margin-top:0.5rem; font-size:0.8rem; color:var(--text-muted);">
+            Disponible: <strong>{{ (presupuesto_total - gasto_total)|round(2) }} €</strong> ·
+            Proyección a fin de curso: <strong>{{ proyeccion }} €</strong>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns:3fr 2fr; gap:1.5rem;">
+    <div class="card">
+        <div class="card-header"><span class="card-title">📅 Gasto mensual</span></div>
+        <div class="card-body">
+            <div class="chart-wrap"><canvas id="gastoMensual"></canvas></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><span class="card-title">📊 Gasto por categoría</span></div>
+        <div class="card-body">
+            <div class="chart-wrap"><canvas id="gastoCat"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<!-- Ultimas intervenciones con coste -->
+<div class="card">
+    <div class="card-header"><span class="card-title">📝 Últimas intervenciones con coste</span></div>
+    <div class="table-container" style="box-shadow:none; border:none; border-radius:0;">
+        <table>
+            <thead><tr><th>Fecha</th><th>Elemento</th><th>Tarea</th><th>Resultado</th><th>Coste mat.</th><th>Coste MO</th><th>Total</th></tr></thead>
+            <tbody>
+            {% for i in intervenciones if i.coste_total_cent > 0 %}
+            <tr>
+                <td>{{ i.fecha_realizacion.strftime('%d/%m/%Y') }}</td>
+                <td>{{ i.tarea.elemento.nombre[:20] if i.tarea and i.tarea.elemento else '—' }}</td>
+                <td>{{ i.tarea.descripcion[:40] if i.tarea else '—' }}</td>
+                <td><span class="badge badge-{{ 'success' if i.resultado == 'correcto' else 'warning' if i.resultado == 'con_incidencia' else 'danger' }}">{{ i.resultado }}</span></td>
+                <td>{{ '%.2f'|format(i.coste_materiales_cent / 100) }} €</td>
+                <td>{{ '%.2f'|format(i.coste_mano_obra_cent / 100) }} €</td>
+                <td style="font-weight:700;">{{ '%.2f'|format(i.coste_total) }} €</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="table-empty"><p>Sin intervenciones con coste en el curso actual</p></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const colores = ['#4A6572','#344955','#6B8A98','#8FA8B2','#A8BFC6','#C1D4DA','#D9E7EC','#EEF4F7'];
+
+new Chart(document.getElementById('gastoMensual').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: {{ gasto_mensual_labels | tojson }},
+        datasets: [{ label: 'Gasto (€)', data: {{ gasto_mensual_data | tojson }},
+            backgroundColor: 'rgba(74,101,114,0.8)', borderColor: '#344955',
+            borderWidth:1, borderRadius:5 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{ y:{beginAtZero:true, ticks:{callback:v=>v+'€'}, grid:{color:'rgba(0,0,0,0.04)'}},
+                 x:{grid:{display:false}} } }
+});
+
+const catLabels = {{ gasto_por_categoria.keys() | list | tojson }};
+const catData = {{ gasto_por_categoria.values() | list | tojson }};
+new Chart(document.getElementById('gastoCat').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+        labels: catLabels,
+        datasets: [{ data: catData, backgroundColor: colores, borderWidth:2, borderColor:'white' }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ position:'bottom', labels:{ font:{size:11} } } } }
+});
+</script>
+{% endblock %}

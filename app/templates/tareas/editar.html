@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Editar Tarea #{{ tarea.id }} — MantenPrev{% endblock %}
+{% block content %}
+<div class="d-flex align-center gap-md mb-3">
+    <a href="{{ url_for('tareas.detalle', id=tarea.id) }}" class="btn btn-secondary btn-sm">← Volver</a>
+    <h1 class="page-title" style="margin:0;">Editar Tarea #{{ tarea.id }}</h1>
+</div>
+<div style="max-width:700px;">
+<div class="card">
+    <div class="card-header"><span class="card-title">✏️ Modificar datos</span></div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label">Elemento</label>
+                <input class="form-control" type="text" value="{{ tarea.elemento.nombre if tarea.elemento else '' }}" disabled>
+                <p class="form-hint">El elemento no se puede cambiar. Si necesitas reasignar, crea una nueva tarea.</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="descripcion">Descripción <span class="req">*</span></label>
+                <textarea class="form-control" id="descripcion" name="descripcion" rows="3" required>{{ tarea.descripcion }}</textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Frecuencia tipo</label>
+                    <select class="form-control" name="frecuencia_tipo">
+                        <option value="dias" {% if tarea.frecuencia_tipo == 'dias' %}selected{% endif %}>Días</option>
+                        <option value="semanas" {% if tarea.frecuencia_tipo == 'semanas' %}selected{% endif %}>Semanas</option>
+                        <option value="meses" {% if tarea.frecuencia_tipo == 'meses' %}selected{% endif %}>Meses</option>
+                        <option value="anios" {% if tarea.frecuencia_tipo == 'anios' %}selected{% endif %}>Años</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Valor frecuencia</label>
+                    <input type="number" class="form-control" name="frecuencia_valor" value="{{ tarea.frecuencia_valor }}" min="1" max="120">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Prioridad</label>
+                    <select class="form-control" name="prioridad">
+                        <option value="alta" {% if tarea.prioridad == 'alta' %}selected{% endif %}>Alta</option>
+                        <option value="media" {% if tarea.prioridad == 'media' %}selected{% endif %}>Media</option>
+                        <option value="baja" {% if tarea.prioridad == 'baja' %}selected{% endif %}>Baja</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Coste estimado (€)</label>
+                    <input type="number" class="form-control" name="coste_estimado"
+                           value="{{ '%.2f'|format(tarea.coste_estimado_cent / 100) }}" min="0" step="0.01">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Referencia normativa</label>
+                <input type="text" class="form-control" name="normativa_ref" value="{{ tarea.normativa_ref or '' }}"
+                       placeholder="Ej: RD 513/2017, OCA...">
+            </div>
+            <div class="btn-group mt-2">
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                <a href="{{ url_for('tareas.detalle', id=tarea.id) }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Entornos virtuales
+venv/
+env/
+ENV/
+
+# Base de datos y archivos subidos de la instancia
+instance/
+
+# Flask y variables de entorno
+.env
+.flaskenv
+
+# Archivos del SO
+.DS_Store
+Thumbs.db

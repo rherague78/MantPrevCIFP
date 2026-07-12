@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Nuevo Usuario — MantenPrev{% endblock %}
+{% block content %}
+<div class="d-flex align-center gap-md mb-3">
+    <a href="{{ url_for('admin.index') }}" class="btn btn-secondary btn-sm">← Volver</a>
+    <h1 class="page-title" style="margin:0;">Nuevo Usuario</h1>
+</div>
+<div style="max-width:500px;">
+<div class="card">
+    <div class="card-body">
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label" for="nombre">Nombre completo <span class="req">*</span></label>
+                <input type="text" class="form-control" id="nombre" name="nombre" required autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="email">Email <span class="req">*</span></label>
+                <input type="email" class="form-control" id="email" name="email" required autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Rol <span class="req">*</span></label>
+                <select class="form-control" name="rol">
+                    <option value="consulta">Consulta (solo lectura)</option>
+                    <option value="mantenimiento">Mantenimiento (registrar intervenciones)</option>
+                    <option value="admin">Administrador (acceso total)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="password">Contraseña <span class="req">*</span></label>
+                <input type="password" class="form-control" id="password" name="password" required minlength="8" autocomplete="new-password">
+                <p class="form-hint">Mínimo 8 caracteres</p>
+            </div>
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Crear usuario</button>
+                <a href="{{ url_for('admin.index') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}

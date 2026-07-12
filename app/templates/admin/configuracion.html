@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Configuración — MantenPrev{% endblock %}
+{% block content %}
+<div class="d-flex align-center gap-md mb-3">
+    <a href="{{ url_for('admin.index') }}" class="btn btn-secondary btn-sm">← Volver</a>
+    <h1 class="page-title" style="margin:0;">Configuración del Sistema</h1>
+</div>
+<div style="max-width:600px;">
+<div class="card">
+    <div class="card-body">
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label">Nombre del centro</label>
+                <input type="text" class="form-control" name="institucion" value="{{ config.institucion }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Dirección</label>
+                <input type="text" class="form-control" name="direccion" value="{{ config.direccion }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Director</label>
+                <input type="text" class="form-control" name="director" value="{{ config.director }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Teléfono</label>
+                <input type="text" class="form-control" name="telefono" value="{{ config.telefono }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email del centro</label>
+                <input type="email" class="form-control" name="email_centro" value="{{ config.email_centro }}">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Curso escolar activo</label>
+                    <input type="text" class="form-control" name="curso_escolar_activo" value="{{ config.curso_escolar_activo }}"
+                           pattern="\d{4}-\d{4}" placeholder="2026-2027">
+                    <p class="form-hint">Formato: AAAA-AAAA</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Días de antelación para avisos</label>
+                    <input type="number" class="form-control" name="dias_antelacion_aviso" value="{{ config.dias_antelacion_aviso }}" min="1" max="90">
+                </div>
+            </div>
+            <div class="btn-group mt-2">
+                <button type="submit" class="btn btn-primary">Guardar configuración</button>
+                <a href="{{ url_for('admin.index') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Editar Intervención — MantenPrev{% endblock %}
+{% block content %}
+<div class="d-flex align-center gap-md mb-3">
+    <a href="{{ url_for('tareas.detalle', id=intervencion.tarea_id) }}" class="btn btn-secondary btn-sm">← Volver</a>
+    <h1 class="page-title" style="margin:0;">Editar Intervención #{{ intervencion.id }}</h1>
+</div>
+<div style="max-width:600px;">
+<div class="card">
+    <div class="card-body">
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label">Resultado</label>
+                <select class="form-control" name="resultado">
+                    <option value="correcto" {% if intervencion.resultado == 'correcto' %}selected{% endif %}>Correcto</option>
+                    <option value="con_incidencia" {% if intervencion.resultado == 'con_incidencia' %}selected{% endif %}>Con incidencia</option>
+                    <option value="pendiente_reparacion" {% if intervencion.resultado == 'pendiente_reparacion' %}selected{% endif %}>Pendiente de reparación</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Realizado por</label>
+                <input type="text" class="form-control" name="realizado_por" value="{{ intervencion.realizado_por or '' }}">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Coste materiales (€)</label>
+                    <input type="number" class="form-control" name="coste_materiales"
+                           value="{{ '%.2f'|format(intervencion.coste_materiales_cent / 100) }}" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Coste mano de obra (€)</label>
+                    <input type="number" class="form-control" name="coste_mano_obra"
+                           value="{{ '%.2f'|format(intervencion.coste_mano_obra_cent / 100) }}" min="0" step="0.01">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Observaciones</label>
+                <textarea class="form-control" name="observaciones" rows="4">{{ intervencion.observaciones or '' }}</textarea>
+            </div>
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                <a href="{{ url_for('tareas.detalle', id=intervencion.tarea_id) }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}

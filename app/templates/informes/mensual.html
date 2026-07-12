@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Informe Mensual {{ mes_nombre }} — MantenPrev{% endblock %}
+{% block extra_css %}
+<style>
+@media print { .sidebar,.topbar,.btn,.no-print { display:none!important; } .main-content{ margin:0; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-center justify-between mb-3 no-print">
+    <a href="{{ url_for('informes.index') }}" class="btn btn-secondary btn-sm">← Volver</a>
+    <div class="btn-group">
+        <button onclick="window.print()" class="btn btn-primary">🖨️ Imprimir</button>
+        <a href="{{ url_for('informes.mensual_pdf') }}?mes={{ mes }}&anio={{ anio }}" class="btn btn-secondary">📅 PDF</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header" style="background:var(--primary); color:white;">
+        <div>
+            <div style="font-size:0.8rem; opacity:0.8;">CIFP Villa de Agüimes</div>
+            <div style="font-size:1.2rem; font-weight:700;">Informe Mensual — {{ mes_nombre }}</div>
+        </div>
+    </div>
+    <div class="card-body">
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem;">
+            <div style="text-align:center; padding:1rem; background:var(--bg); border-radius:8px;">
+                <div style="font-size:1.8rem; font-weight:700;">{{ intervenciones|length }}</div>
+                <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Total intervenciones</div>
+            </div>
+            <div style="text-align:center; padding:1rem; background:var(--success-light); border-radius:8px;">
+                <div style="font-size:1.8rem; font-weight:700; color:var(--success);">{{ correctas }}</div>
+                <div style="font-size:0.75rem; color:var(--success-text); text-transform:uppercase;">Correctas</div>
+            </div>
+            <div style="text-align:center; padding:1rem; background:var(--warning-light); border-radius:8px;">
+                <div style="font-size:1.8rem; font-weight:700; color:var(--warning);">{{ incidencias }}</div>
+                <div style="font-size:0.75rem; color:var(--warning-text); text-transform:uppercase;">Con incidencias</div>
+            </div>
+            <div style="text-align:center; padding:1rem; background:var(--bg); border-radius:8px;">
+                <div style="font-size:1.8rem; font-weight:700; color:var(--primary);">{{ gasto_total }} €</div>
+                <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Gasto total</div>
+            </div>
+        </div>
+
+        {% if intervenciones %}
+        <div class="table-container" style="box-shadow:none; border:none;">
+            <table>
+                <thead><tr><th>Fecha</th><th>Elemento</th><th>Tarea</th><th>Resultado</th><th>Operario</th><th>Coste</th></tr></thead>
+                <tbody>
+                {% for i in intervenciones %}
+                <tr>
+                    <td>{{ i.fecha_realizacion.strftime('%d/%m/%Y') }}</td>
+                    <td>{{ i.tarea.elemento.nombre[:20] if i.tarea and i.tarea.elemento else '—' }}</td>
+                    <td>{{ i.tarea.descripcion[:50] if i.tarea else '—' }}</td>
+                    <td><span class="badge badge-{{ 'success' if i.resultado == 'correcto' else 'warning' if i.resultado == 'con_incidencia' else 'danger' }}">{{ 'Correcto' if i.resultado == 'correcto' else 'Incidencia' if i.resultado == 'con_incidencia' else 'Pendiente' }}</span></td>
+                    <td>{{ i.realizado_por or '—' }}</td>
+                    <td>{{ '%.2f'|format(i.coste_total) }} €</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="table-empty"><p>Sin intervenciones en este mes</p></div>
+        {% endif %}
+
+        <div style="margin-top:2rem; display:flex; justify-content:flex-end;">
+            <div style="border-top:1px solid #333; padding-top:0.5rem; min-width:220px; text-align:center;">
+                <p style="color:var(--text-muted); font-size:0.85rem;">Firma del Director</p>
+                <p style="font-weight:600;">Raúl Hernández Aguiar</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

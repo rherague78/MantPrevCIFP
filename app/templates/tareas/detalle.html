@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}{{ tarea.descripcion[:40] }} — MantenPrev{% endblock %}
+{% block content %}
+<div class="d-flex align-center gap-md mb-3">
+    <a href="{{ url_for('tareas.lista') }}" class="btn btn-secondary btn-sm">← Volver</a>
+    <h1 class="page-title" style="margin:0; font-size:1.4rem;">Ficha de Tarea #{{ tarea.id }}</h1>
+</div>
+
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:1.5rem;">
+    <!-- Info principal -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">📋 Datos de la Tarea</span>
+                <div class="btn-group">
+                    {% if rol == 'admin' %}
+                    <a href="{{ url_for('tareas.editar', id=tarea.id) }}" class="btn btn-sm btn-secondary">Editar</a>
+                    {% endif %}
+                    {% if rol != 'consulta' %}
+                    <a href="{{ url_for('intervenciones.nueva', tarea_id=tarea.id) }}" class="btn btn-sm btn-success">+ Registrar intervención</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <table style="width:100%; border-collapse:collapse;">
+                    <tr><td style="padding:0.6rem; color:var(--text-muted); width:35%; font-size:0.85rem;">Elemento</td>
+                        <td style="padding:0.6rem; font-weight:600;">{{ tarea.elemento.nombre if tarea.elemento else '—' }}</td></tr>
+                    <tr style="background:var(--bg);"><td style="padding:0.6rem; color:var(--text-muted); font-size:0.85rem;">Categoría</td>
+                        <td style="padding:0.6rem;"><span class="badge badge-primary">{{ tarea.elemento.categoria if tarea.elemento else '—' }}</span></td></tr>
+                    <tr><td style="padding:0.6rem; color:var(--text-muted); font-size:0.85rem;">Descripción</td>
+                        <td style="padding:0.6rem;">{{ tarea.descripcion }}</td></tr>
+                    <tr style="background:var(--bg);"><td style="padding:0.6rem; color:var(--text-muted); font-size:0.85rem;">Frecuencia</td>
+                        <td style="padding:0.6rem;"><span class="badge badge-info">{{ tarea.get_frecuencia_texto() }}</span></td></tr>
+                    <tr><td style="padding:0.6rem; color:var(--text-muted); font-size:0.85rem;">Prioridad</td>
+                        <td style="padding:0.6rem;"><span class="badge badge-{{ 'danger' if tarea.prioridad == 'alta' else 'warning' if tarea.prioridad == 'media' else 'muted' }}">{{ tarea.prioridad|capitalize }}</span></td></tr>
+                    <tr style="background:var(--bg);"><td style="padding:0.6rem; color:var(--text-muted); font-size:0.85rem;">Normativa</td>
+                        <td style="padding:0.6rem;">{{ tarea.normativa_ref or '—' }}</td></tr>
+                    <tr><td style="padding:0.6rem; color:var(--text-muted); font-size:0.85rem;">Coste estimado</td>
+                        <td style="padding:0.6rem; font-weight:600;">{{ '%.2f'|format(tarea.coste_estimado_cent / 100) }} €</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Historial de intervenciones -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">🔧 Historial de Intervenciones ({{ intervenciones|length }})</span>
+            </div>
+            {% if intervenciones %}
+            <div class="table-container" style="box-shadow:none; border:none; border-radius:0;">
+                <table>
+                    <thead><tr>
+                        <th>Fecha</th><th>Resultado</th><th>Realizado por</th>
+                        <th>Coste</th><th>Observaciones</th><th>Acciones</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for i in intervenciones %}
+                    <tr>
+                        <td>{{ i.fecha_realizacion.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            <span class="badge badge-{{ 'success' if i.resultado == 'correcto' else 'danger' if i.resultado == 'pendiente_reparacion' else 'warning' }}">
+                                {{ 'Correcto' if i.resultado == 'correcto' else 'Con incidencia' if i.resultado == 'con_incidencia' else 'Pendiente reparación' }}
+                            </span>
+                        </td>
+                        <td>{{ i.realizado_por or '—' }}</td>
+                        <td>{{ '%.2f'|format(i.coste_total) }} €</td>
+                        <td style="max-width:180px;">{{ i.observaciones[:60] if i.observaciones else '—' }}</td>
+                        <td>
+                            <div class="btn-group">
+                                {% if rol != 'consulta' %}
+                                <a href="{{ url_for('intervenciones.editar', id=i.id) }}" class="btn btn-sm btn-secondary">Editar</a>
+                                {% endif %}
+                                {% if rol == 'admin' %}
+                                <form method="POST" action="{{ url_for('intervenciones.borrar', id=i.id) }}" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="¿Eliminar esta intervención?">🗑</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="card-body">
+                <div class="table-empty">
+                    <div class="empty-icon">🔧</div>
+                    <p>No hay intervenciones registradas</p>
+                    {% if rol != 'consulta' %}
+                    <a href="{{ url_for('intervenciones.nueva', tarea_id=tarea.id) }}" class="btn btn-primary mt-2">Registrar primera intervención</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Posposiciones -->
+        {% if posposiciones %}
+        <div class="card">
+            <div class="card-header"><span class="card-title">⏸️ Posposiciones ({{ posposiciones|length }})</span></div>
+            <div class="table-container" style="box-shadow:none; border:none; border-radius:0;">
+                <table>
+                    <thead><tr><th>Fecha original</th><th>Nueva fecha</th><th>Motivo</th><th>Por</th><th>Fecha posposición</th></tr></thead>
+                    <tbody>
+                    {% for p in posposiciones %}
+                    <tr>
+                        <td>{{ p.fecha_original.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ p.fecha_nueva.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ p.motivo }}</td>
+                        <td>{{ p.usuario.nombre if p.usuario else '—' }}</td>
+                        <td>{{ p.creado_en.strftime('%d/%m/%Y %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Panel lateral -->
+    <div>
+        <!-- Proximo vencimiento -->
+        <div class="card">
+            <div class="card-header"><span class="card-title">⏰ Próximo vencimiento</span></div>
+            <div class="card-body" style="text-align:center;">
+                {% if proxima_fecha %}
+                <div style="font-size:2rem; font-weight:800; color:{{ 'var(--danger)' if estado == 'vencida' else 'var(--warning)' if estado in ['hoy','proxima'] else 'var(--success)' }};">
+                    {{ proxima_fecha.strftime('%d/%m/%Y') }}
+                </div>
+                <div class="mt-1">
+                    <span class="semaforo semaforo-{{ estado }}">
+                        {{ 'VENCIDA' if estado == 'vencida' else 'HOY' if estado == 'hoy' else 'PRÓXIMA' if estado == 'proxima' else 'AL DÍA' }}
+                    </span>
+                </div>
+                {% if dias_pendientes is not none %}
+                <p class="mt-2" style="color:var(--text-muted); font-size:0.85rem;">
+                    {% if dias_pendientes < 0 %}Vencida hace {{ -dias_pendientes }} días
+                    {% elif dias_pendientes == 0 %}Vence hoy
+                    {% else %}En {{ dias_pendientes }} días{% endif %}
+                </p>
+                {% endif %}
+                {% else %}
+                <p style="color:var(--text-muted);">Sin fecha calculada</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Acciones -->
+        {% if rol != 'consulta' %}
+        <div class="card">
+            <div class="card-header"><span class="card-title">⚡ Acciones rápidas</span></div>
+            <div class="card-body" style="display:flex; flex-direction:column; gap:0.75rem;">
+                <a href="{{ url_for('intervenciones.nueva', tarea_id=tarea.id) }}" class="btn btn-success w-100">
+                    ✅ Registrar intervención
+                </a>
+                <button onclick="document.getElementById('modalPosponer').classList.add('open')" class="btn btn-warning w-100">
+                    ⏸️ Posponer tarea
+                </button>
+                {% if rol == 'admin' %}
+                <a href="{{ url_for('tareas.editar', id=tarea.id) }}" class="btn btn-secondary w-100">✏️ Editar tarea</a>
+                <form method="POST" action="{{ url_for('tareas.baja', id=tarea.id) }}">
+                    <button type="submit" class="btn btn-danger w-100" data-confirm="¿Dar de baja esta tarea? No se eliminará, solo se desactivará.">🗑️ Dar de baja</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal posponer -->
+<div class="modal-overlay" id="modalPosponer">
+    <div class="modal">
+        <div class="modal-title">Posponer: {{ tarea.descripcion[:40] }}</div>
+        <form method="POST" action="{{ url_for('tareas.posponer', id=tarea.id) }}">
+            <div class="form-group">
+                <label class="form-label">Nueva fecha <span class="req">*</span></label>
+                <input type="date" class="form-control" name="fecha_nueva" required
+                       min="{{ hoy.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Motivo obligatorio <span class="req">*</span></label>
+                <textarea class="form-control" name="motivo" rows="3" required
+                          placeholder="Indica el motivo de la posposición..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" onclick="document.getElementById('modalPosponer').classList.remove('open')" class="btn btn-secondary">Cancelar</button>
+                <button type="submit" class="btn btn-warning">Confirmar posposición</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

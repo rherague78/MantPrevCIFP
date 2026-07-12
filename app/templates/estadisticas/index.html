@@ -1,0 +1,130 @@
+﻿{% extends 'base.html' %}
+{% block title %}Estadísticas — MantenPrev{% endblock %}
+{% block extra_css %}
+<style>.chart-wrap { position:relative; height:280px; }</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📊 Estadísticas y Análisis</h1>
+    <p class="page-subtitle">Curso {{ curso }} · {{ tareas_totales }} tareas · {{ intervenciones_realizadas }} intervenciones realizadas</p>
+</div>
+
+<!-- KPIs cumplimiento -->
+<div class="kpi-grid">
+    <div class="kpi-card {{ 'success' if cumplimiento_general >= 80 else 'warning' if cumplimiento_general >= 50 else 'danger' }}">
+        <div class="kpi-icon">🏆</div>
+        <div class="kpi-value">{{ cumplimiento_general }}%</div>
+        <div class="kpi-label">Cumplimiento general</div>
+    </div>
+    <div class="kpi-card primary">
+        <div class="kpi-icon">📝</div>
+        <div class="kpi-value">{{ tareas_totales }}</div>
+        <div class="kpi-label">Tareas activas</div>
+    </div>
+    <div class="kpi-card success">
+        <div class="kpi-icon">✅</div>
+        <div class="kpi-value">{{ intervenciones_realizadas }}</div>
+        <div class="kpi-label">Intervenciones realizadas</div>
+    </div>
+    <div class="kpi-card info">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-value">{{ gasto_mensual_data | sum | round(2) }} €</div>
+        <div class="kpi-label">Gasto total del curso</div>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+    <div class="card">
+        <div class="card-header"><span class="card-title">Cumplimiento por categoría (%)</span></div>
+        <div class="card-body">
+            <div class="chart-wrap"><canvas id="cumplimientoCat"></canvas></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><span class="card-title">Gasto mensual (€)</span></div>
+        <div class="card-body">
+            <div class="chart-wrap"><canvas id="gastoMensual"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+    <div class="card">
+        <div class="card-header"><span class="card-title">⏸️ Tareas más pospuestas</span></div>
+        <div class="card-body">
+            {% if ranking_pospuestas %}
+            {% for item in ranking_pospuestas %}
+            <div style="margin-bottom:0.75rem;">
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.2rem;">
+                    <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ item.tarea }}</span>
+                    <span style="font-weight:700; margin-left:0.5rem; color:var(--warning);">{{ item.posposiciones }}x</span>
+                </div>
+                <div class="progress" style="height:4px;">
+                    <div class="progress-bar warning" style="width:{{ [item.posposiciones * 20, 100]|min }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="table-empty"><p>Sin posposiciones registradas</p></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><span class="card-title">💸 Tareas más costosas</span></div>
+        <div class="card-body">
+            {% if ranking_costosas %}
+            {% for item in ranking_costosas %}
+            <div style="margin-bottom:0.75rem;">
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.2rem;">
+                    <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ item.tarea }}</span>
+                    <span style="font-weight:700; margin-left:0.5rem; color:var(--primary);">{{ item.gasto }} €</span>
+                </div>
+                <div class="progress" style="height:4px;">
+                    <div class="progress-bar" style="background:var(--primary); width:{{ [ranking_costosas[0].gasto and (item.gasto / ranking_costosas[0].gasto * 100)|int, 100]|min }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="table-empty"><p>Sin costes registrados</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const colores = ['#4A6572','#344955','#6B8A98','#8FA8B2','#A8BFC6','#C1D4DA','#D9E7EC','#EEF4F7'];
+new Chart(document.getElementById('cumplimientoCat').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: {{ cumplimiento_por_categoria.keys() | list | tojson }},
+        datasets: [{
+            label: 'Cumplimiento (%)',
+            data: {{ cumplimiento_por_categoria.values() | list | tojson }},
+            backgroundColor: colores,
+            borderRadius: 5, borderSkipped: false
+        }]
+    },
+    options: {
+        responsive:true, maintainAspectRatio:false, indexAxis:'y',
+        plugins:{legend:{display:false}},
+        scales:{ x:{beginAtZero:true, max:100, ticks:{callback:v=>v+'%'}, grid:{color:'rgba(0,0,0,0.04)'}},
+                 y:{grid:{display:false}} }
+    }
+});
+new Chart(document.getElementById('gastoMensual').getContext('2d'), {
+    type: 'line',
+    data: {
+        labels: {{ gasto_mensual_labels | tojson }},
+        datasets: [{ label: 'Gasto (€)', data: {{ gasto_mensual_data | tojson }},
+            borderColor: '#4A6572', backgroundColor: 'rgba(74,101,114,0.1)',
+            fill:true, tension:0.3, pointBackgroundColor:'#4A6572', pointRadius:4 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{ y:{beginAtZero:true, ticks:{callback:v=>v+'€'}, grid:{color:'rgba(0,0,0,0.04)'}},
+                 x:{grid:{display:false}} } }
+});
+</script>
+{% endblock %}

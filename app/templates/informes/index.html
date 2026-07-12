@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Informes — MantenPrev{% endblock %}
+{% block extra_css %}
+<style>
+.informe-card {
+    background:white; border-radius:12px; padding:1.5rem;
+    border:1px solid var(--border); box-shadow:var(--shadow);
+    transition:var(--transition); text-decoration:none; display:block;
+}
+.informe-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-2px); }
+.informe-icon { font-size:2.5rem; margin-bottom:1rem; }
+.informe-title { font-size:1rem; font-weight:700; color:var(--text); margin-bottom:0.4rem; }
+.informe-desc { font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📄 Informes y Documentación</h1>
+    <p class="page-subtitle">Generación de informes PDF y vistas previas</p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:1.25rem;">
+    <!-- Orden de trabajo -->
+    <div class="informe-card">
+        <div class="informe-icon">📋</div>
+        <div class="informe-title">Orden de Trabajo</div>
+        <div class="informe-desc">Tareas pendientes para el período seleccionado, para entregar al operario.</div>
+        <form method="GET" action="{{ url_for('informes.orden_trabajo') }}" style="display:flex; gap:0.5rem;">
+            <select class="form-control" name="dias" style="flex:1;">
+                <option value="7">Próximos 7 días</option>
+                <option value="14">Próximos 14 días</option>
+                <option value="30">Próximos 30 días</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Ver</button>
+        </form>
+        <div style="margin-top:0.5rem;">
+            <a href="{{ url_for('informes.orden_trabajo_pdf') }}" class="btn btn-secondary btn-sm">📅 Descargar PDF</a>
+        </div>
+    </div>
+
+    <!-- Informe mensual -->
+    <div class="informe-card">
+        <div class="informe-icon">📆</div>
+        <div class="informe-title">Informe Mensual</div>
+        <div class="informe-desc">Resumen de intervenciones y gastos del mes seleccionado.</div>
+        <form method="GET" action="{{ url_for('informes.mensual') }}" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <select class="form-control" name="mes" style="flex:1; min-width:100px;">
+                {% for m, nombre in [(1,'Enero'),(2,'Febrero'),(3,'Marzo'),(4,'Abril'),
+                                      (5,'Mayo'),(6,'Junio'),(7,'Julio'),(8,'Agosto'),
+                                      (9,'Septiembre'),(10,'Octubre'),(11,'Noviembre'),(12,'Diciembre')] %}
+                <option value="{{ m }}" {% if m == hoy.month %}selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            <select class="form-control" name="anio" style="flex:0 0 80px;">
+                {% for y in range(hoy.year - 2, hoy.year + 2) %}
+                <option value="{{ y }}" {% if y == hoy.year %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary">Ver</button>
+        </form>
+        <div style="margin-top:0.5rem;">
+            <a href="{{ url_for('informes.mensual_pdf') }}?mes={{ hoy.month }}&anio={{ hoy.year }}" class="btn btn-secondary btn-sm">📅 PDF de este mes</a>
+        </div>
+    </div>
+
+    <!-- Auditoria -->
+    {% if rol == 'admin' %}
+    <div class="informe-card">
+        <div class="informe-icon">🔍</div>
+        <div class="informe-title">Registro de Auditoría</div>
+        <div class="informe-desc">Trazabilidad completa de todas las acciones del sistema. Solo administradores.</div>
+        <a href="{{ url_for('informes.auditoria') }}" class="btn btn-primary">Ver auditoría</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

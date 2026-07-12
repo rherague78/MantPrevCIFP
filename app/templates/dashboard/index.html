@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — MantenPrev{% endblock %}
+{% block extra_css %}
+<style>
+.chart-container { position: relative; height: 280px; }
+.atencion-item {
+    display: flex; align-items: flex-start; gap: 1rem;
+    padding: 1rem; border-radius: 10px; margin-bottom: 0.75rem;
+    border: 1px solid var(--border); background: var(--bg);
+    transition: var(--transition);
+}
+.atencion-item:hover { box-shadow: var(--shadow-md); }
+.atencion-info { flex: 1; }
+.atencion-elemento { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.15rem; }
+.atencion-desc { font-weight: 600; font-size: 0.875rem; color: var(--text); }
+.atencion-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem; }
+.atencion-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+.budget-bar-wrap { margin-top: 1.5rem; }
+.budget-bar-labels { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.4rem; }
+.budget-numbers { display: flex; justify-content: space-between; margin-top: 0.5rem; }
+.budget-number { text-align: center; }
+.budget-number .val { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+.budget-number .lbl { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+</style>
+{% endblock %}
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex align-center justify-between mb-3">
+    <div class="page-header" style="margin-bottom:0">
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Curso {{ curso }} · {{ hoy.strftime('%A, %d de %B de %Y') }}</p>
+    </div>
+    {% if rol != 'consulta' %}
+    <a href="{{ url_for('tareas.lista') }}" class="btn btn-primary">+ Nueva intervención</a>
+    {% endif %}
+</div>
+
+<!-- KPI GRID -->
+<div class="kpi-grid">
+    <div class="kpi-card danger">
+        <div class="kpi-icon">🚨</div>
+        <div class="kpi-value" id="cnt-vencidas">{{ kpis.vencidas }}</div>
+        <div class="kpi-label">Tareas vencidas</div>
+    </div>
+    <div class="kpi-card warning">
+        <div class="kpi-icon">⚡</div>
+        <div class="kpi-value">{{ kpis.proximas_7 }}</div>
+        <div class="kpi-label">Vencen en 7 días</div>
+    </div>
+    <div class="kpi-card info">
+        <div class="kpi-icon">📅</div>
+        <div class="kpi-value">{{ kpis.proximas_aviso }}</div>
+        <div class="kpi-label">Próximas (aviso)</div>
+    </div>
+    <div class="kpi-card success">
+        <div class="kpi-icon">✅</div>
+        <div class="kpi-value">{{ kpis.al_dia }}</div>
+        <div class="kpi-label">Al día</div>
+    </div>
+    <div class="kpi-card primary">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-value">{{ kpis.cumplimiento }}%</div>
+        <div class="kpi-label">Cumplimiento del curso</div>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
+    <!-- Atencion inmediata -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">⚠️ Atención Inmediata</span>
+            <a href="{{ url_for('tareas.lista') }}" class="btn btn-sm btn-secondary">Ver todas</a>
+        </div>
+        <div class="card-body" style="padding:1rem;">
+            {% if atencion_inmediata %}
+                {% for tarea in atencion_inmediata %}
+                {% set estado = tarea.get_estado_semaforo() %}
+                {% set proxima = tarea.get_proxima_fecha() %}
+                <div class="atencion-item">
+                    <div>
+                        <span class="semaforo semaforo-{{ estado }}"
+                              title="{{ 'Vencida' if estado == 'vencida' else 'Hoy' if estado == 'hoy' else 'Próxima' }}"></span>
+                    </div>
+                    <div class="atencion-info">
+                        <div class="atencion-elemento">{{ tarea.elemento.nombre if tarea.elemento else '' }}</div>
+                        <div class="atencion-desc">{{ tarea.descripcion[:65] }}{% if tarea.descripcion|length > 65 %}…{% endif %}</div>
+                        <div class="atencion-meta">
+                            {% if proxima %}
+                                {% set dias = (proxima - hoy).days %}
+                                {% if dias < 0 %}<span style="color:var(--danger)">Vencida hace {{ -dias }} días</span>
+                                {% elif dias == 0 %}<span style="color:var(--warning)">Vence HOY</span>
+                                {% else %}<span>Vence en {{ dias }} días ({{ proxima.strftime('%d/%m/%Y') }})</span>
+                                {% endif %}
+                            {% endif %}
+                            · {{ tarea.get_frecuencia_texto() }} ·
+                            <span class="badge badge-{{ 'danger' if tarea.prioridad == 'alta' else 'warning' if tarea.prioridad == 'media' else 'muted' }}">{{ tarea.prioridad }}</span>
+                        </div>
+                    </div>
+                    {% if rol != 'consulta' %}
+                    <div class="atencion-actions">
+                        <a href="{{ url_for('intervenciones.nueva', tarea_id=tarea.id) }}" class="btn btn-sm btn-success" title="Registrar">✓</a>
+                        <button onclick="openPosponer({{ tarea.id }}, '{{ tarea.descripcion[:30] }}')"
+                                class="btn btn-sm btn-warning" title="Posponer">⏸</button>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="table-empty">
+                    <div class="empty-icon">🎉</div>
+                    <p>No hay tareas urgentes. ¡Todo al día!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right column: gasto + presupuesto -->
+    <div>
+        <!-- Presupuesto -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">💰 Presupuesto del curso</span>
+                {% if rol != 'consulta' %}
+                <a href="{{ url_for('economia.index') }}" class="btn btn-sm btn-secondary">Ver detalle</a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% set pct = kpis.porcentaje_presupuesto %}
+                <div class="budget-bar-wrap">
+                    <div class="budget-bar-labels">
+                        <span>Gasto acumulado</span>
+                        <span class="fw-semibold">{{ pct }}%</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar {{ 'danger' if pct >= 100 else 'warning' if pct >= 80 else 'success' }}"
+                             style="width: {{ [pct, 100]|min }}%"></div>
+                    </div>
+                    {% if pct >= 100 %}
+                    <p style="color:var(--danger); font-size:0.8rem; margin-top:0.4rem;">⛔ Presupuesto excedido</p>
+                    {% elif pct >= 80 %}
+                    <p style="color:var(--warning); font-size:0.8rem; margin-top:0.4rem;">⚠️ Superado el 80% del presupuesto</p>
+                    {% endif %}
+                </div>
+                <div class="budget-numbers mt-2">
+                    <div class="budget-number">
+                        <div class="val">{{ kpis.gasto_actual|round(2) }} €</div>
+                        <div class="lbl">Gastado</div>
+                    </div>
+                    <div class="budget-number">
+                        <div class="val">{{ kpis.presupuesto_total }} €</div>
+                        <div class="lbl">Presupuesto</div>
+                    </div>
+                    <div class="budget-number">
+                        <div class="val">{{ (kpis.presupuesto_total - kpis.gasto_actual)|round(2) }} €</div>
+                        <div class="lbl">Disponible</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grafico gasto mensual -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">📊 Gasto mensual (curso)</span>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="gastoMensualChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal posponer -->
+<div class="modal-overlay" id="modalPosponer">
+    <div class="modal">
+        <div class="modal-title" id="modalPosponerTitle">Posponer tarea</div>
+        <form id="formPosponer" method="POST">
+            <div class="form-group">
+                <label class="form-label">Nueva fecha <span class="req">*</span></label>
+                <input type="date" class="form-control" name="fecha_nueva" required
+                       min="{{ hoy.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Motivo <span class="req">*</span></label>
+                <textarea class="form-control" name="motivo" rows="3" required
+                          placeholder="Indica el motivo de la posposición..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancelar</button>
+                <button type="submit" class="btn btn-warning">Posponer</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Grafico gasto mensual
+const ctx = document.getElementById('gastoMensualChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ gasto_mensual_labels | tojson }},
+        datasets: [{
+            label: 'Gasto (€)',
+            data: {{ gasto_mensual_data | tojson }},
+            backgroundColor: 'rgba(74, 101, 114, 0.8)',
+            borderColor: 'rgba(52, 73, 85, 1)',
+            borderWidth: 1,
+            borderRadius: 6,
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, ticks: { callback: v => v + '€' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// Modal posponer
+function openPosponer(id, desc) {
+    document.getElementById('modalPosponerTitle').textContent = 'Posponer: ' + desc;
+    document.getElementById('formPosponer').action = '/tareas/posponer/' + id;
+    document.getElementById('modalPosponer').classList.add('open');
+}
+function closeModal() {
+    document.getElementById('modalPosponer').classList.remove('open');
+}
+document.getElementById('modalPosponer').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('modalPosponer')) closeModal();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Editar Usuario — MantenPrev{% endblock %}
+{% block content %}
+<div class="d-flex align-center gap-md mb-3">
+    <a href="{{ url_for('admin.index') }}" class="btn btn-secondary btn-sm">← Volver</a>
+    <h1 class="page-title" style="margin:0;">Editar: {{ usuario.nombre }}</h1>
+</div>
+<div style="max-width:500px;">
+<div class="card">
+    <div class="card-body">
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label" for="nombre">Nombre <span class="req">*</span></label>
+                <input type="text" class="form-control" id="nombre" name="nombre" value="{{ usuario.nombre }}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" value="{{ usuario.email }}" disabled>
+                <p class="form-hint">El email no se puede cambiar.</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Rol</label>
+                <select class="form-control" name="rol">
+                    <option value="consulta" {% if usuario.rol == 'consulta' %}selected{% endif %}>Consulta</option>
+                    <option value="mantenimiento" {% if usuario.rol == 'mantenimiento' %}selected{% endif %}>Mantenimiento</option>
+                    <option value="admin" {% if usuario.rol == 'admin' %}selected{% endif %}>Administrador</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" style="display:flex; align-items:center; gap:0.5rem;">
+                    <input type="checkbox" name="activo" {% if usuario.activo %}checked{% endif %}>
+                    Usuario activo
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nueva contraseña (dejar en blanco para no cambiar)</label>
+                <input type="password" class="form-control" name="password" minlength="8" autocomplete="new-password">
+            </div>
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                <a href="{{ url_for('admin.index') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}

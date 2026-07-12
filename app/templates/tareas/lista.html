@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block title %}Tareas — MantenPrev{% endblock %}
+{% block content %}
+<div class="d-flex align-center justify-between mb-3">
+    <div>
+        <h1 class="page-title">📋 Tareas de Mantenimiento</h1>
+        <p class="page-subtitle">{{ total }} tareas encontradas</p>
+    </div>
+    {% if rol == 'admin' %}
+    <a href="{{ url_for('tareas.nueva') }}" class="btn btn-primary">+ Nueva tarea</a>
+    {% endif %}
+</div>
+
+<!-- Filtros -->
+<div class="filters-bar">
+    <form method="GET" style="display:contents;">
+        <div class="form-group">
+            <label class="form-label">Buscar</label>
+            <input type="text" class="form-control" name="busqueda" value="{{ busqueda }}" placeholder="Buscar tarea o elemento...">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Categoría</label>
+            <select class="form-control" name="categoria">
+                <option value="">Todas</option>
+                {% for cat in categorias %}
+                <option value="{{ cat }}" {% if categoria == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Prioridad</label>
+            <select class="form-control" name="prioridad">
+                <option value="">Todas</option>
+                <option value="alta" {% if prioridad == 'alta' %}selected{% endif %}>Alta</option>
+                <option value="media" {% if prioridad == 'media' %}selected{% endif %}>Media</option>
+                <option value="baja" {% if prioridad == 'baja' %}selected{% endif %}>Baja</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Estado</label>
+            <select class="form-control" name="estado">
+                <option value="">Todos</option>
+                <option value="vencida" {% if estado == 'vencida' %}selected{% endif %}>🔴 Vencida</option>
+                <option value="hoy" {% if estado == 'hoy' %}selected{% endif %}>🟠 Hoy</option>
+                <option value="proxima" {% if estado == 'proxima' %}selected{% endif %}>🟡 Próxima</option>
+                <option value="al_dia" {% if estado == 'al_dia' %}selected{% endif %}>🟢 Al día</option>
+            </select>
+        </div>
+        <div class="form-group" style="min-width:auto;">
+            <label class="form-label">&nbsp;</label>
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <a href="{{ url_for('tareas.lista') }}" class="btn btn-secondary">Limpiar</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Estado</th>
+                <th>Elemento</th>
+                <th>Descripción</th>
+                <th>Frecuencia</th>
+                <th>Próxima fecha</th>
+                <th>Prioridad</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if tareas %}
+            {% for tarea in tareas %}
+            {% set estado_t = tarea.get_estado_semaforo() %}
+            {% set proxima = tarea.get_proxima_fecha() %}
+            <tr>
+                <td>
+                    <span class="semaforo semaforo-{{ estado_t }}"
+                          title="{{ 'Vencida' if estado_t == 'vencida' else 'Hoy' if estado_t == 'hoy' else 'Próxima' if estado_t == 'proxima' else 'Al día' }}">
+                        {{ 'Vencida' if estado_t == 'vencida' else 'Hoy' if estado_t == 'hoy' else 'Próxima' if estado_t == 'proxima' else 'Al día' }}
+                    </span>
+                </td>
+                <td>
+                    <div style="font-weight:600; font-size:0.85rem;">{{ tarea.elemento.nombre if tarea.elemento else '—' }}</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted);">{{ tarea.elemento.categoria if tarea.elemento else '' }}</div>
+                </td>
+                <td style="max-width:300px;">
+                    <span title="{{ tarea.descripcion }}">{{ tarea.descripcion[:70] }}{% if tarea.descripcion|length > 70 %}…{% endif %}</span>
+                </td>
+                <td><span class="badge badge-muted">{{ tarea.get_frecuencia_texto() }}</span></td>
+                <td>
+                    {% if proxima %}
+                    <div style="font-weight:600;">{{ proxima.strftime('%d/%m/%Y') }}</div>
+                    {% set dias = (proxima - hoy).days %}
+                    <div style="font-size:0.75rem; color:{{ 'var(--danger)' if dias < 0 else 'var(--warning)' if dias <= 7 else 'var(--text-muted)' }};">
+                        {% if dias < 0 %}hace {{ -dias }} días{% elif dias == 0 %}hoy{% else %}en {{ dias }} días{% endif %}
+                    </div>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    <span class="badge badge-{{ 'danger' if tarea.prioridad == 'alta' else 'warning' if tarea.prioridad == 'media' else 'muted' }}">
+                        {{ tarea.prioridad|capitalize }}
+                    </span>
+                </td>
+                <td>
+                    <div class="btn-group">
+                        <a href="{{ url_for('tareas.detalle', id=tarea.id) }}" class="btn btn-sm btn-secondary">Ver</a>
+                        {% if rol != 'consulta' %}
+                        <a href="{{ url_for('intervenciones.nueva', tarea_id=tarea.id) }}" class="btn btn-sm btn-success">✓</a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr><td colspan="7" class="table-empty">
+                <div class="empty-icon">🔍</div>
+                <p>No se encontraron tareas con los filtros aplicados</p>
+            </td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+    <!-- Paginacion -->
+    {% if total_paginas > 1 %}
+    <div class="pagination">
+        <a class="page-item {{ 'disabled' if pagina == 1 }}" href="?pagina={{ pagina-1 }}&busqueda={{ busqueda }}&categoria={{ categoria }}&prioridad={{ prioridad }}&estado={{ estado }}">‹</a>
+        {% for p in range(1, total_paginas + 1) %}
+            {% if p == pagina or p == 1 or p == total_paginas or (p >= pagina - 2 and p <= pagina + 2) %}
+            <a class="page-item {{ 'active' if p == pagina }}" href="?pagina={{ p }}&busqueda={{ busqueda }}&categoria={{ categoria }}&prioridad={{ prioridad }}&estado={{ estado }}">{{ p }}</a>
+            {% elif p == 2 or p == total_paginas - 1 %}
+            <span class="page-info">…</span>
+            {% endif %}
+        {% endfor %}
+        <a class="page-item {{ 'disabled' if pagina == total_paginas }}" href="?pagina={{ pagina+1 }}&busqueda={{ busqueda }}&categoria={{ categoria }}&prioridad={{ prioridad }}&estado={{ estado }}">›</a>
+        <span class="page-info">{{ total }} tareas</span>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

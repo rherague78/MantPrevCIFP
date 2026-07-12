@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}Auditoría — MantenPrev{% endblock %}
+{% block content %}
+<div class="d-flex align-center justify-between mb-3">
+    <div>
+        <h1 class="page-title">🔍 Registro de Auditoría</h1>
+        <p class="page-subtitle">Trazabilidad de todas las acciones del sistema</p>
+    </div>
+    <a href="{{ url_for('informes.index') }}" class="btn btn-secondary">Volver</a>
+</div>
+
+<!-- Filtros -->
+<div class="filters-bar">
+    <form method="GET" style="display:contents;">
+        <div class="form-group">
+            <label class="form-label">Usuario</label>
+            <select class="form-control" name="usuario">
+                <option value="">Todos</option>
+                {% for u in usuarios %}
+                <option value="{{ u.id }}" {% if usuario_filter == u.id|string %}selected{% endif %}>{{ u.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Acción</label>
+            <select class="form-control" name="accion">
+                <option value="">Todas</option>
+                {% for a in ['crear','editar','borrar','posponer','login','logout','export'] %}
+                <option value="{{ a }}" {% if accion_filter == a %}selected{% endif %}>{{ a|capitalize }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Entidad</label>
+            <select class="form-control" name="entidad">
+                <option value="">Todas</option>
+                {% for e in ['usuarios','tareas','intervenciones','presupuestos','sistema'] %}
+                <option value="{{ e }}" {% if entidad_filter == e %}selected{% endif %}>{{ e|capitalize }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="min-width:auto;">
+            <label class="form-label">&nbsp;</label>
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <a href="{{ url_for('informes.auditoria') }}" class="btn btn-secondary">Limpiar</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead><tr>
+            <th>Fecha/Hora</th><th>Usuario</th><th>Acción</th>
+            <th>Entidad</th><th>ID</th><th>Detalles</th>
+        </tr></thead>
+        <tbody>
+        {% for reg in registros.items %}
+        <tr>
+            <td style="font-size:0.8rem;">{{ reg.timestamp.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td>{{ reg.usuario.nombre if reg.usuario else 'Sistema' }}</td>
+            <td>
+                <span class="badge badge-{{ 'success' if reg.accion == 'crear' else 'danger' if reg.accion == 'borrar' else 'warning' if reg.accion == 'posponer' else 'info' }}">
+                    {{ reg.accion|capitalize }}
+                </span>
+            </td>
+            <td><span class="badge badge-muted">{{ reg.entidad }}</span></td>
+            <td>{{ reg.entidad_id or '—' }}</td>
+            <td style="font-size:0.75rem; max-width:200px; color:var(--text-muted);">
+                {% if reg.datos_despues_json %}
+                <span title="{{ reg.datos_despues_json }}">{{ reg.datos_despues_json[:60] }}{% if reg.datos_despues_json|length > 60 %}…{% endif %}</span>
+                {% else %}—{% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="table-empty"><p>No hay registros de auditoría</p></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if registros.pages > 1 %}
+    <div class="pagination">
+        {% if registros.has_prev %}
+        <a class="page-item" href="?pagina={{ registros.prev_num }}&usuario={{ usuario_filter }}&accion={{ accion_filter }}&entidad={{ entidad_filter }}">‹</a>
+        {% endif %}
+        <span class="page-info">Página {{ registros.page }} de {{ registros.pages }} ({{ registros.total }} registros)</span>
+        {% if registros.has_next %}
+        <a class="page-item" href="?pagina={{ registros.next_num }}&usuario={{ usuario_filter }}&accion={{ accion_filter }}&entidad={{ entidad_filter }}">›</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

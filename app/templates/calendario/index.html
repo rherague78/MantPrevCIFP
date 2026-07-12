@@ -1,0 +1,75 @@
+﻿{% extends 'base.html' %}
+{% block title %}Calendario — MantenPrev{% endblock %}
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+<style>
+#calendar { background:white; border-radius:12px; padding:1.5rem; box-shadow:var(--shadow); border:1px solid var(--border); }
+.legend { display:flex; gap:1.5rem; flex-wrap:wrap; margin-bottom:1rem; }
+.legend-item { display:flex; align-items:center; gap:0.4rem; font-size:0.85rem; }
+.legend-dot { width:12px; height:12px; border-radius:50%; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📅 Calendario de Revisiones</h1>
+    <p class="page-subtitle">Vista de próximas revisiones planificadas</p>
+</div>
+<div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#EF4444;"></div>Vencida</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#F59E0B;"></div>Hoy</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#EAB308;"></div>Próxima (≤15 días)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#10B981;"></div>Al día</div>
+</div>
+<div id="calendar"></div>
+
+<!-- Modal detalle evento -->
+<div class="modal-overlay" id="modalEvento">
+    <div class="modal">
+        <div class="modal-title" id="eventoTitulo">Tarea</div>
+        <div id="eventoDetalle" style="color:var(--text-muted); font-size:0.875rem;"></div>
+        <div class="modal-actions">
+            <button onclick="document.getElementById('modalEvento').classList.remove('open')" class="btn btn-secondary">Cerrar</button>
+            <a id="eventoLink" href="#" class="btn btn-primary">Ver ficha completa</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/es.global.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'es',
+        headerToolbar: { left:'prev,next today', center:'title', right:'dayGridMonth,dayGridWeek,listMonth' },
+        events: '{{ url_for("calendario.eventos") }}',
+        eventClick: function(info) {
+            info.jsEvent.preventDefault();
+            const p = info.event.extendedProps;
+            document.getElementById('eventoTitulo').textContent = p.elemento + ' — ' + p.frecuencia;
+            document.getElementById('eventoDetalle').innerHTML =
+                `<p><strong>Tarea:</strong> ${p.descripcion}</p>` +
+                `<p style="margin-top:0.5rem;"><strong>Estado:</strong> <span class="badge badge-${
+                    p.estado === 'vencida' ? 'danger' : p.estado === 'proxima' ? 'warning' : 'success'
+                }">${p.estado}</span></p>` +
+                `<p style="margin-top:0.5rem;"><strong>Prioridad:</strong> ${p.prioridad}</p>`;
+            document.getElementById('eventoLink').href = info.event.url;
+            document.getElementById('modalEvento').classList.add('open');
+        },
+        eventDidMount: function(info) {
+            info.el.title = info.event.title;
+        },
+        height: 'auto',
+        dayMaxEvents: 3,
+        moreLinkText: 'ver más',
+    });
+    calendar.render();
+});
+document.getElementById('modalEvento').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('modalEvento'))
+        document.getElementById('modalEvento').classList.remove('open');
+});
+</script>
+{% endblock %}

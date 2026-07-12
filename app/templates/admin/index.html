@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Administración — MantenPrev{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">⚙️ Administración del Sistema</h1>
+    <p class="page-subtitle">Gestión de usuarios, configuración y copias de seguridad</p>
+</div>
+
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:1.5rem;">
+    <div>
+        <!-- Usuarios -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">👥 Usuarios del sistema</span>
+                <a href="{{ url_for('admin.nuevo_usuario') }}" class="btn btn-primary btn-sm">+ Nuevo usuario</a>
+            </div>
+            <div class="table-container" style="box-shadow:none; border:none; border-radius:0;">
+                <table>
+                    <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th>Creado</th><th>Acciones</th></tr></thead>
+                    <tbody>
+                    {% for u in usuarios %}
+                    <tr>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <div style="width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#6B8A98,#4A6572); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:0.85rem; flex-shrink:0;">{{ u.nombre[0].upper() }}</div>
+                                <span style="font-weight:600;">{{ u.nombre }}</span>
+                            </div>
+                        </td>
+                        <td style="color:var(--text-muted); font-size:0.85rem;">{{ u.email }}</td>
+                        <td>
+                            <span class="badge badge-{{ 'danger' if u.rol == 'admin' else 'info' if u.rol == 'mantenimiento' else 'muted' }}">
+                                {{ u.rol|capitalize }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge badge-{{ 'success' if u.activo else 'danger' }}">
+                                {{ 'Activo' if u.activo else 'Inactivo' }}
+                            </span>
+                        </td>
+                        <td style="font-size:0.8rem;">{{ u.creado_en.strftime('%d/%m/%Y') if u.creado_en else '—' }}</td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ url_for('admin.editar_usuario', id=u.id) }}" class="btn btn-sm btn-outline">Editar</a>
+                                {% if u.id != current_user.id %}
+                                <form method="POST" action="{{ url_for('admin.borrar_usuario', id=u.id) }}" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="¿Eliminar usuario {{ u.nombre }}? Esta acción no se puede deshacer.">🗑</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <!-- Configuracion -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">🔧 Configuración</span>
+                <a href="{{ url_for('admin.configuracion') }}" class="btn btn-sm btn-secondary">Editar</a>
+            </div>
+            <div class="card-body">
+                <table style="width:100%; font-size:0.85rem;">
+                    <tr><td style="color:var(--text-muted); padding:0.4rem 0;">Institución</td><td style="font-weight:600;">{{ config.institucion }}</td></tr>
+                    <tr><td style="color:var(--text-muted); padding:0.4rem 0;">Dirección</td><td>{{ config.direccion }}</td></tr>
+                    <tr><td style="color:var(--text-muted); padding:0.4rem 0;">Director</td><td>{{ config.director }}</td></tr>
+                    <tr><td style="color:var(--text-muted); padding:0.4rem 0;">Curso activo</td><td><span class="badge badge-primary">{{ config.curso_activo }}</span></td></tr>
+                    <tr><td style="color:var(--text-muted); padding:0.4rem 0;">Días aviso</td><td><span class="badge badge-warning">{{ config.dias_aviso }} días</span></td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Backup y exportacion -->
+        <div class="card">
+            <div class="card-header"><span class="card-title">💾 Datos y Seguridad</span></div>
+            <div class="card-body" style="display:flex; flex-direction:column; gap:0.75rem;">
+                <a href="{{ url_for('admin.backup') }}" class="btn btn-primary">💾 Descargar Backup BD</a>
+                <a href="{{ url_for('admin.exportar_json') }}" class="btn btn-secondary">📤 Exportar datos JSON</a>
+                <a href="{{ url_for('informes.auditoria') }}" class="btn btn-outline">🔍 Ver auditoría ({{ total_registros_auditoria }} registros)</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
